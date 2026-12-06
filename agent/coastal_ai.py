@@ -1,8 +1,9 @@
 """Registration-free ONNX AI vision detectors for 《星布谷地》(Petit Planet) fishing.
 
-Runs directly on OpenCV's bundled `cv2.dnn` CPU backend (`opencv-python>=4.10`) with
-zero extra Python dependencies, loading ONNX weights from memory buffers so Windows
-install paths containing non-ASCII characters work reliably:
+Prefers MaaFramework's bundled `maafw/onnxruntime_maa.dll` via zero-dependency
+`ctypes` (`ort_ctypes`) for fast CPU execution, with automatic fallback to OpenCV's
+bundled `cv2.dnn` CPU backend (`opencv-python>=4.10`). Loads ONNX weights from
+memory buffers so Windows install paths containing non-ASCII characters work reliably:
 
 1. `FishDetectorAI` (`resource/model/fish/fish_det.onnx`, YOLOv8n 640x384):
    Detects ordinary fish shadows / schools (`class 0`) and gold-rimmed high-quality
@@ -25,6 +26,7 @@ import cv2
 import numpy as np
 
 from daily.runtime import RESOURCE
+from ort_ctypes import load_ort_session
 
 
 FISH_MODEL_PATH = RESOURCE / "model" / "fish" / "fish_det.onnx"
@@ -72,13 +74,20 @@ class PierObstacleState:
 
 
 def _load_onnx_net(model_path: Path):
-    """Load an ONNX network from bytes so non-ASCII Windows paths never fail."""
-    if not hasattr(cv2, "dnn") or not hasattr(cv2.dnn, "readNetFromONNX"):
-        return None
+    """Load an ONNX network from bytes so non-ASCII Windows paths never fail.
+
+    Prefers MaaFramework's bundled `onnxruntime_maa.dll` (zero extra deps) and falls
+    back automatically to `cv2.dnn` CPU whenever the DLL is absent or fails to load.
+    """
     if not model_path.is_file():
         return None
     raw = model_path.read_bytes()
     if not raw:
+        return None
+    ort_net = load_ort_session(raw)
+    if ort_net is not None:
+        return ort_net
+    if not hasattr(cv2, "dnn") or not hasattr(cv2.dnn, "readNetFromONNX"):
         return None
     net = cv2.dnn.readNetFromONNX(raw)
     net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
@@ -86,8 +95,28 @@ def _load_onnx_net(model_path: Path):
     return net
 
 
-class FishDetectorAI:
-    """Thread-safe YOLOv8n ONNX fish & gold-fish detector (`cv2.dnn` CPU)."""
+class _OnnxNetHolder:
+    """Shared thread-safe lifecycle for the two ONNX detector holders."""
+
+    _net: object | None = None
+
+    @property
+    def backend(self) -> str:
+        net = self._net
+        if net is None:
+            return "none"
+        return str(getattr(net, "backend_name", "cv2_dnn"))
+
+    def close(self) -> None:
+        with self._lock:
+            net = self._net
+            self._net = None
+            if net is not None and callable(getattr(net, "close", None)):
+                net.close()
+
+
+class FishDetectorAI(_OnnxNetHolder):
+    """Thread-safe YOLOv8n ONNX fish & gold-fish detector (ORT CPU / `cv2.dnn` CPU)."""
 
     def __init__(
         self,
@@ -143,8 +172,11 @@ class FishDetectorAI:
             canvas, 1.0 / 255.0, (self.input_w, self.input_h), swapRB=True, crop=False
         )
         with self._lock:
-            self._net.setInput(blob)
-            out = self._net.forward()
+            net = self._net
+            if net is None:
+                return []
+            net.setInput(blob)
+            out = net.forward()
 
         if out.ndim == 3:
             out = out[0]
@@ -251,7 +283,7 @@ class FishDetectorAI:
         return results
 
 
-class CoastalSegmenterAI:
+class CoastalSegmenterAI(_OnnxNetHolder):
     """Thread-safe MobileNetV2-FPN coastal semantic segmenter (`other / ocean / wooden_pier`)."""
 
     def __init__(
@@ -287,8 +319,11 @@ class CoastalSegmenterAI:
             small, 1.0 / 255.0, (self.input_w, self.input_h), swapRB=True, crop=False
         )
         with self._lock:
-            self._net.setInput(blob)
-            out = self._net.forward()
+            net = self._net
+            if net is None:
+                return None
+            net.setInput(blob)
+            out = net.forward()
 
         logits = out[0] if out.ndim == 4 else out  # (3, H, W)
         logits = logits - np.max(logits, axis=0, keepdims=True)
@@ -405,6 +440,9 @@ def reset_ai_models() -> None:
     """Reset lazy singletons (useful in offline unit tests)."""
     global _FISH_DETECTOR, _FISH_DETECTOR_INIT, _COASTAL_SEG, _COASTAL_SEG_INIT
     with _SINGLETON_LOCK:
+        for holder in (_FISH_DETECTOR, _COASTAL_SEG):
+            if holder is not None:
+                holder.close()
         _FISH_DETECTOR = None
         _FISH_DETECTOR_INIT = False
         _COASTAL_SEG = None

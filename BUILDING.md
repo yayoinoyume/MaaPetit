@@ -108,6 +108,18 @@ Agent 导入与资源加载检查用于核对运行环境。程序启动、连�
 
 页面入口、导航、截图调度、路线工具和库存字段统一见[开发文档](docs/architecture.md)。游戏内任务由用户运行验收。
 
+### AI 推理后端与压测
+
+海岸 AI 优先使用 maafw/onnxruntime_maa.dll（MaaFramework 自带），加载失败自动回退 cv2.dnn。准备好运行环境后，可用以下命令执行数值一致性、性能与内存长稳压测（--iters 5000 为合入门禁）：
+
+    $RT = (Get-ChildItem .build\runtime-* | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+    $env:MAAFW_BINARY_PATH = "$RT\maafw"
+    & "$RT\python\python.exe" tests/bench_ort_ctypes.py --iters 5000
+    # 可选：使用真实截图
+    & "$RT\python\python.exe" tests/bench_ort_ctypes.py --iters 500 --frame docs\images\fishing-coastal.png
+
+压测会校验鱼影框坐标、金边分类概率与海岸分割 logits 的数值一致性，并报告 Working Set、Private Bytes 与单帧耗时；任一指标超限时以非零退出码失败。
+
 ## 源码公开范围
 
 源码包含 `agent/`、`client/`、`resource/`、`tasks/`、`options/`、`interface.json`，以及依赖清单、构建脚本、工作流和许可说明。`python scripts/release.py check` 会输出 `.build/source-files.txt` 供核对。
