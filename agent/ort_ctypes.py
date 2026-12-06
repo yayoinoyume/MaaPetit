@@ -202,7 +202,7 @@ class _OrtApi:
 class _OrtRuntime:
     key: str
     api: _OrtApi
-    env: c_void_p
+    env: c_void_p | None
     version: str
     # Keeping the DLL-directory handle alive keeps dependent native DLLs resolvable.
     dll_dir_handle: object | None
@@ -306,14 +306,14 @@ def _release_runtime(runtime: _OrtRuntime) -> None:
         if runtime.refs > 0:
             return
         _CACHED_RUNTIMES.pop(runtime.key, None)
-    env = runtime.env
-    runtime.env = c_void_p()
-    handle = runtime.dll_dir_handle
-    runtime.dll_dir_handle = None
-    if env.value:
-        runtime.api.ReleaseEnv(env)
-    if handle is not None:
-        handle.close()
+        env = runtime.env
+        runtime.env = None
+        handle = runtime.dll_dir_handle
+        runtime.dll_dir_handle = None
+        if env is not None and env.value:
+            runtime.api.ReleaseEnv(env)
+        if handle is not None:
+            handle.close()
 
 
 class OrtSessionNet:
@@ -463,15 +463,16 @@ class OrtSessionNet:
                 api.check(api.GetDimensions(type_info, dims, dim_count))
                 out_shape = tuple(int(dims[i]) for i in range(dim_count.value))
 
-                data_ptr = c_void_p()
-                api.check(api.GetTensorMutableData(c_void_p(out_ptr), ctypes.byref(data_ptr)))
-                if not data_ptr.value:
-                    raise RuntimeError("ORT returned NULL output data pointer")
                 total_elems = 1
                 for d in out_shape:
                     total_elems *= d
                 if total_elems == 0:
                     return np.empty(out_shape, dtype=np.float32)
+
+                data_ptr = c_void_p()
+                api.check(api.GetTensorMutableData(c_void_p(out_ptr), ctypes.byref(data_ptr)))
+                if not data_ptr.value:
+                    raise RuntimeError("ORT returned NULL output data pointer")
 
                 buf_type = ctypes.c_float * total_elems
                 raw_view = np.ctypeslib.as_array(buf_type.from_address(data_ptr.value))
@@ -529,8 +530,11 @@ def load_ort_session(
             return OrtSessionNet(model_bytes, target)
         except Exception as exc:
             key = str(target)
-            if key not in _WARNED_DLLS:
-                _WARNED_DLLS.add(key)
+            with _RUNTIME_LOCK:
+                first_warn = key not in _WARNED_DLLS
+                if first_warn:
+                    _WARNED_DLLS.add(key)
+            if first_warn:
                 _LOGGER.warning(
                     "Cannot use ONNX Runtime at %s; falling back to cv2.dnn: %s",
                     target,

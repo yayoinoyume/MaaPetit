@@ -29,7 +29,8 @@ class TestOrtCtypesBackend(unittest.TestCase):
 
     def test_find_onnxruntime_dll_prefers_maafw_binary_path_env(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            dll = Path(tmp) / "onnxruntime_maa.dll"
+            dll_name = "onnxruntime_maa.dll" if os.name == "nt" else "libonnxruntime.so"
+            dll = Path(tmp) / dll_name
             dll.write_bytes(b"placeholder")
             with patch.dict(os.environ, {"MAAFW_BINARY_PATH": tmp}):
                 self.assertEqual(ort_mod.find_onnxruntime_dll(), dll)
