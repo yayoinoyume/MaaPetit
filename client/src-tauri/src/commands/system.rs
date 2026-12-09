@@ -199,6 +199,9 @@ pub fn cleanup_before_exit(app_handle: &tauri::AppHandle) {
     if let Some(state) = app_handle.try_state::<Arc<MaaState>>() {
         state.cleanup_all_agent_children();
     }
+    if let Some(seq_state) = app_handle.try_state::<Arc<crate::sequencer::SequencerState>>() {
+        seq_state.shutdown();
+    }
     crate::web_server::shutdown_web_server();
     crate::mouse_guard::shutdown_server();
     super::telemetry::on_app_exit();

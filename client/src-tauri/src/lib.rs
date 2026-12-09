@@ -3,6 +3,7 @@ pub mod hdr;
 pub mod mouse_guard;
 mod mxu_actions;
 pub mod screenshot_service;
+pub mod sequencer;
 mod tray;
 mod web_server;
 pub mod ws_broadcast;
@@ -135,6 +136,8 @@ pub fn run() {
                 .map_err(std::io::Error::other)?,
             );
             app.manage(aggregator.clone());
+            let sequencer_state = Arc::new(sequencer::SequencerState::new(Some(app.handle().clone())));
+            app.manage(sequencer_state.clone());
             commands::resonance::start(app.handle());
 
             // 启动 HTTP Web 服务器（后台 tokio 任务，不阻塞 Tauri 启动）
@@ -143,6 +146,7 @@ pub fn run() {
                 let cfg_clone = app_config.clone();
                 let ws_clone = ws_broadcast.clone();
                 let aggregator_clone = aggregator.clone();
+                let sequencer_clone = sequencer_state.clone();
                 let app_handle = app.handle().clone();
 
                 let settings = app_config.config.lock().unwrap();
@@ -177,6 +181,7 @@ pub fn run() {
                             app_handle,
                             ws_clone,
                             aggregator_clone,
+                            sequencer_clone,
                             web_port,
                             allow_lan_access,
                         )
@@ -396,6 +401,29 @@ pub fn run() {
             // 匿名遥测命令
             commands::telemetry::telemetry_init,
             commands::telemetry::telemetry_set_enabled,
+            // 音序器（小星球演奏）命令
+            commands::sequencer::sequencer_get_bootstrap,
+            commands::sequencer::sequencer_get_state,
+            commands::sequencer::sequencer_sync_sequence,
+            commands::sequencer::sequencer_play,
+            commands::sequencer::sequencer_pause,
+            commands::sequencer::sequencer_stop,
+            commands::sequencer::sequencer_set_bpm,
+            commands::sequencer::sequencer_set_output_mode,
+            commands::sequencer::sequencer_detect_overlaps,
+            commands::sequencer::sequencer_inspect_midi_file,
+            commands::sequencer::sequencer_inspect_midi_bytes,
+            commands::sequencer::sequencer_import_midi_file,
+            commands::sequencer::sequencer_import_midi_bytes,
+            commands::sequencer::sequencer_list_sequences,
+            commands::sequencer::sequencer_load_sequence,
+            commands::sequencer::sequencer_save_sequence,
+            commands::sequencer::sequencer_delete_sequence,
+            commands::sequencer::sequencer_save_sequence_file,
+            commands::sequencer::sequencer_load_sequence_file,
+            commands::sequencer::sequencer_get_game_rect,
+            commands::sequencer::sequencer_focus_game,
+            commands::sequencer::sequencer_set_hotkeys_enabled,
         ]))
         .on_window_event(|window, event| {
             if window.label() != "main" {

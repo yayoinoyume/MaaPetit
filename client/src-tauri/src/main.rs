@@ -10,6 +10,11 @@ fn main() {
         std::process::exit(code);
     }
 
+    #[cfg(target_os = "windows")]
+    if let Some(code) = mxu_lib::sequencer::maybe_run_injector_cli() {
+        std::process::exit(code);
+    }
+
     let _cli = mxu_lib::commands::system::init_cli();
 
     #[cfg(target_os = "windows")]

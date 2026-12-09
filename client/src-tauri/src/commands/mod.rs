@@ -35,6 +35,7 @@ pub mod mirrorchyan;
 pub mod pearpal;
 pub mod project_patch;
 pub mod resonance;
+pub mod sequencer;
 pub mod state;
 pub mod storage_cleanup;
 pub mod system;

@@ -37,6 +37,7 @@ use crate::commands::{
     types::{AgentConfig, ControllerConfig, ControllerInfo, MaaState, TaskConfig},
     utils::{emit_callback_event, emit_config_changed, emit_state_changed, normalize_path},
 };
+use crate::sequencer::SequencerState;
 use crate::ws_broadcast::WsBroadcast;
 
 /// Web 服务器默认监听端口
@@ -308,6 +309,7 @@ async fn serve_embedded(uri: axum::http::Uri) -> impl IntoResponse {
 #[derive(Clone)]
 struct WebState {
     aggregator: Arc<AggregatorState>,
+    sequencer: Arc<SequencerState>,
     app_config: Arc<AppConfigState>,
     maa_state: Arc<MaaState>,
     app_handle: tauri::AppHandle,
@@ -580,6 +582,7 @@ pub async fn start_web_server(
     app_handle: tauri::AppHandle,
     ws_broadcast: Arc<WsBroadcast>,
     aggregator: Arc<AggregatorState>,
+    sequencer: Arc<SequencerState>,
     port: u16,
     allow_lan_access: bool,
 ) {
@@ -683,6 +686,7 @@ pub async fn start_web_server(
 
     let state = WebState {
         aggregator,
+        sequencer,
         app_config,
         maa_state,
         app_handle,
@@ -790,6 +794,8 @@ pub async fn start_web_server(
         )
         // 本地文件代理（浏览器通过此端点访问 exe 目录下的资源文件）
         .route("/local-file", get(handle_serve_local_file))
+        // 音序器（小星球演奏）HTTP + 独立 WebSocket 子路由
+        .nest_service("/sequencer", crate::sequencer::http::router(state.sequencer.clone()))
         .layer(middleware::from_fn_with_state(
             state.clone(),
             enforce_api_origin,

@@ -199,6 +199,15 @@
           }
         },
         {
+          "slug": "develop/sequencer-backend",
+          "file": "develop/sequencer-backend.md",
+          "title": { "zh-cn": "音序器后端集成", "en-us": "Sequencer Backend Integration" },
+          "description": {
+            "zh-cn": "Petit Planet 音序器后端、HTTP/WS 契约、前端服务层与安全边界。",
+            "en-us": "Petit Planet sequencer backend, HTTP/WS contracts, frontend service layer, and security boundaries."
+          }
+        },
+        {
           "slug": "develop/build",
           "file": "develop/build.md",
           "title": { "zh-cn": "本地构建与打包", "en-us": "Build & Packaging" },

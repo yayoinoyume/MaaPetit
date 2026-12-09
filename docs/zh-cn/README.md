@@ -38,6 +38,7 @@
 
 - [开发者导览](develop/README.md)：仓库目录职责、锁定工具链版本与阅读路线。
 - [系统架构](develop/architecture.md)：Tauri/React/Rust 客户端、HDR CustomController、Python Agent、Web 服务与遥测隐私边界。
+- [音序器后端集成](develop/sequencer-backend.md)：后端模块、HTTP/WS 契约、前端服务层与安全边界。
 - [本地构建与打包](develop/build.md)：Windows x64 开发环境搭建、`scripts/build.ps1` 各动作与本地热同步。
 - [Agent 扩展开发](develop/custom-agent.md)：新增自定义 Action / Recognition、协同任务控制、寻路伺服与 `ort_ctypes` 推理。
 - [测试、CI 与发布](develop/testing-and-ci.md)：`unittest` 单测套件、`release.py check`、GitHub Actions 与增量补丁发布流程。
