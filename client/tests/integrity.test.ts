@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { getIntegrityBadgeLabel, getIntegrityWarningText } from '@/components/shell/IntegrityNotice';
 import * as hostClient from '@/services/hostClient';
@@ -211,5 +212,26 @@ describe('integrity helpers and diagnostic pipeline', () => {
       warnSpy.mockRestore();
       resetIntegrityStoreForTests();
     }
+  });
+
+  it('mounts IntegrityBanner inside the LogsPanel drawer header instead of App desktopTopBanner', () => {
+    const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+    const workspaceSource = readFileSync(
+      new URL('../src/components/shell/DesktopMainWorkspace.tsx', import.meta.url),
+      'utf8',
+    );
+    const logsPanelSource = readFileSync(new URL('../src/components/LogsPanel.tsx', import.meta.url), 'utf8');
+    const noticeSource = readFileSync(
+      new URL('../src/components/shell/IntegrityNotice.tsx', import.meta.url),
+      'utf8',
+    );
+
+    expect(appSource).not.toContain('<IntegrityBanner');
+    expect(appSource).toContain('<DesktopMainWorkspace canShowIntegrityBanner={canShowIntegrityBanner} />');
+    expect(workspaceSource).toContain('canShowIntegrityBanner={canShowIntegrityBanner}');
+    expect(logsPanelSource).toContain('{canShowIntegrityBanner && <IntegrityBanner />}');
+    expect(logsPanelSource).toContain('!drawerOpen && !showIntegrityBanner && latestLog');
+    expect(noticeSource).toContain('data-testid="integrity-log-banner"');
+    expect(noticeSource).not.toContain('data-testid="integrity-top-banner"');
   });
 });

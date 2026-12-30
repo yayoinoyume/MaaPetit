@@ -1,4 +1,3 @@
-import { IntegrityBanner } from '@/components/shell/IntegrityNotice';
 import { lazy, Suspense } from 'react';
 import { ShellProvider } from '@/components/shell/ShellContext';
 import { DesktopAppShell } from '@/components/shell/DesktopAppShell';
@@ -226,20 +225,15 @@ function App() {
     !showInstallConfirmModal &&
     installStatus !== 'installing';
 
-  const desktopTopBanner = (
-    <>
-      {versionWarning && (
-        <Suspense fallback={null}>
-          <LazyVersionWarningModal
-            current={versionWarning.current}
-            minimum={versionWarning.minimum}
-            onClose={() => setVersionWarning(null)}
-          />
-        </Suspense>
-      )}
-      {canShowIntegrityBanner && <IntegrityBanner />}
-    </>
-  );
+  const desktopTopBanner = versionWarning ? (
+    <Suspense fallback={null}>
+      <LazyVersionWarningModal
+        current={versionWarning.current}
+        minimum={versionWarning.minimum}
+        onClose={() => setVersionWarning(null)}
+      />
+    </Suspense>
+  ) : null;
 
   return (
     <ShellProvider
@@ -251,7 +245,7 @@ function App() {
         onBackgroundError={onBackgroundError}
         topBanner={desktopTopBanner}
         globalModals={globalModals}
-        mainWorkspace={<DesktopMainWorkspace />}
+        mainWorkspace={<DesktopMainWorkspace canShowIntegrityBanner={canShowIntegrityBanner} />}
         aggregatorView={<LazyAggregatorPage />}
         statisticsView={
           <div key="statistics-page" className="flex-1 min-h-0 flex flex-col">
