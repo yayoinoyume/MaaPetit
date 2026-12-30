@@ -361,11 +361,18 @@ export function LogsPanel({
   return (
     <div
       id="logs-panel"
+      data-open={drawerMode ? drawerOpen : undefined}
+      style={
+        drawerMode && drawerHeight
+          ? ({ '--mp-logs-height': `${drawerHeight}px` } as React.CSSProperties)
+          : undefined
+      }
       className={clsx(
         'flex flex-col overflow-hidden',
         drawerMode
           ? 'mp-island-logs relative shrink-0 max-md:border-t max-md:border-border bg-[var(--mp-log-bg)]'
           : 'bg-bg-secondary rounded-lg ring-1 ring-inset ring-border',
+        drawerMode && !isMobile && 'mp-logs-drawer',
         !drawerMode &&
           (instanceId ? 'h-full min-h-0' : isMobile ? 'h-[calc(100dvh-3rem)]' : 'flex-1 min-h-50'),
       )}
@@ -375,6 +382,7 @@ export function LogsPanel({
       {drawerMode ? (
         <div
           onClick={onToggleDrawer}
+          data-mp-no-press
           className={clsx(
             'h-10 flex items-center justify-between gap-3 shrink-0 select-none bg-bg-elevated cursor-pointer',
             drawerOpen && 'border-b border-border',
@@ -586,14 +594,14 @@ export function LogsPanel({
       ) : (
         <div
           ref={logsContainerRef}
-          style={drawerMode && drawerOpen && drawerHeight ? { height: `${drawerHeight}px` } : undefined}
+          inert={drawerMode && !drawerOpen}
+          style={drawerMode && drawerHeight ? { height: `${drawerHeight}px` } : undefined}
           className={clsx(
             'min-h-0 overflow-y-auto pr-4 py-3 font-mono text-body leading-5',
             drawerMode ? 'mp-flow-logs-body pl-[var(--mp-page-gutter)]' : 'pl-4',
             drawerMode
               ? clsx(!drawerHeight && 'h-[var(--mp-log-height)]', 'bg-bg-elevated')
               : 'flex-1 bg-bg-tertiary dark:bg-bg-secondary',
-            drawerMode && !drawerOpen && 'hidden',
           )}
           onScroll={handleLogsScroll}
           onContextMenu={handleContextMenu}

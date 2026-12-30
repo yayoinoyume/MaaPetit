@@ -2170,6 +2170,25 @@ body:has(.mp-startup-screen) .mp-window-controls:not(.mp-startup-screen > *) {
   );
 }
 
+/* 运行日志抽屉展开/收起：外层高度在「标题栏」与「标题栏 + 正文」之间插值，
+   正文保持完整高度、由外层 overflow 裁剪，动画中文字不重排、滚动位置不跳。
+   拖拽调整高度时手柄处于 :active，此时关掉过渡，拖动跟手。 */
+.mp-logs-drawer {
+  /* 加 2px 是 .mp-island-logs 的上下描边：border-box 下算进高度，收起时正好露出 40px 标题栏。 */
+  height: calc(2.5rem + var(--mp-logs-height, var(--mp-log-height)) + 2px);
+  transition: height 260ms var(--mp-ease);
+}
+.mp-logs-drawer[data-open='false'] {
+  height: calc(2.5rem + 2px);
+}
+.mp-logs-drawer:has(> .mp-resize-h:active) {
+  transition: none;
+}
+.mp-logs-drawer > .mp-flow-logs-body {
+  /* 正文保持自身高度、不被 flex 压缩，超出部分由抽屉 overflow 裁剪。 */
+  flex-shrink: 0;
+}
+
 /* 相邻按钮合并为一组的容器（小地图开关/编辑/窗口模式等紧凑工具组）：
    首尾保留 8px 圆角，中间无缝共享边框，悬停/聚焦项抬高层级避免边框被邻项遮挡。 */
 .mp-btn-group {
@@ -3009,7 +3028,9 @@ html.dark .mp-fish-empty {
   }
 
   html:not([data-mp-motion='off']) .mp-motion-scope
-    button:not(:disabled):not([data-selection-key]):not([role='switch']):not(.mp-btn):not(.mp-icon-btn):not(.mp-rail-tab-close):not([data-close-btn]):not(.mp-chip-close) {
+    /* data-mp-no-press 连同后代一起退出共享按压反馈：通栏标题栏这类整条元素
+       缩放/上浮会让整条看起来在抖，展开收起只交给高度过渡表达。 */
+    button:not(:disabled):not([data-selection-key]):not([role='switch']):not(.mp-btn):not(.mp-icon-btn):not(.mp-rail-tab-close):not([data-close-btn]):not(.mp-chip-close):not([data-mp-no-press], [data-mp-no-press] *) {
     transition:
       color 120ms var(--mp-ease),
       background-color 120ms var(--mp-ease),
@@ -3023,14 +3044,14 @@ html.dark .mp-fish-empty {
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   html:not([data-mp-motion='off']) .mp-motion-scope
-    button:not(:disabled):not([data-selection-key]):not([role='switch']):not(.mp-btn):not(.mp-icon-btn):not(.mp-rail-tab-close):not([data-close-btn]):not(.mp-chip-close):hover {
+    button:not(:disabled):not([data-selection-key]):not([role='switch']):not(.mp-btn):not(.mp-icon-btn):not(.mp-rail-tab-close):not([data-close-btn]):not(.mp-chip-close):not([data-mp-no-press], [data-mp-no-press] *):hover {
     translate: 0 -1px;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-mp-motion='off']) .mp-motion-scope
-    button:not(:disabled):not([data-selection-key]):not([role='switch']):not(.mp-btn):not(.mp-icon-btn):not(.mp-rail-tab-close):not([data-close-btn]):not(.mp-chip-close):active {
+    button:not(:disabled):not([data-selection-key]):not([role='switch']):not(.mp-btn):not(.mp-icon-btn):not(.mp-rail-tab-close):not([data-close-btn]):not(.mp-chip-close):not([data-mp-no-press], [data-mp-no-press] *):active {
     translate: 0 0;
     scale: 0.98;
   }
