@@ -1,4 +1,5 @@
 import { RunHistory } from './RunHistory';
+import { IntegrityBanner, useIntegrityBannerVisible } from '@/components/shell/IntegrityNotice';
 import {
   memo,
   useRef,
@@ -136,6 +137,7 @@ export interface LogsPanelProps {
   onToggleDrawer?: () => void;
   drawerHeight?: number;
   resizeHandle?: React.ReactNode;
+  canShowIntegrityBanner?: boolean;
 }
 
 export function LogsPanel({
@@ -145,9 +147,11 @@ export function LogsPanel({
   onToggleDrawer,
   drawerHeight,
   resizeHandle,
+  canShowIntegrityBanner = false,
 }: LogsPanelProps = {}) {
   const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
+  const showIntegrityBanner = useIntegrityBannerVisible(Boolean(drawerMode && canShowIntegrityBanner));
   const logsContainerRef = useRef<HTMLDivElement>(null);
   const logsEndRef = useRef<HTMLDivElement>(null);
   const isFollowingTailRef = useRef(true);
@@ -380,7 +384,10 @@ export function LogsPanel({
             type="button"
             onClick={onToggleDrawer}
             aria-expanded={drawerOpen}
-            className="flex-1 min-w-0 h-full flex items-center gap-2 text-left hover:text-text-primary transition-colors"
+            className={clsx(
+              'h-full flex items-center gap-2 text-left hover:text-text-primary transition-colors',
+              showIntegrityBanner ? 'shrink-0' : 'flex-1 min-w-0',
+            )}
           >
             {isMobile && (
               <ChevronUp
@@ -399,12 +406,13 @@ export function LogsPanel({
                 {visibleLogs.length}
               </span>
             )}
-            {!drawerOpen && latestLog && (
+            {!drawerOpen && !showIntegrityBanner && latestLog && (
               <span className="text-xs font-mono text-text-muted truncate">
                 [{formatLogTime(latestLog.timestamp, uiLanguage(i18n.language))}] {latestLog.message}
               </span>
             )}
           </button>
+          {canShowIntegrityBanner && <IntegrityBanner />}
           <div className="flex items-center gap-1.5 shrink-0">
             <RunHistory instance={activeInstanceId} />
             {(!isMobile || isTauri()) && (

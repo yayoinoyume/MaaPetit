@@ -281,7 +281,18 @@ export function IntegrityBadge() {
   );
 }
 
-/** Dismissible top banner mounted in DesktopAppShell `topBanner` when ungated. */
+export function useIntegrityBannerVisible(enabled = true): boolean {
+  const report = useIntegrityStore((s) => s.report);
+  const dismissedKey = useIntegrityStore((s) => s.dismissedKey);
+  return Boolean(
+    enabled &&
+      report &&
+      isIntegrityWarningStatus(report.status) &&
+      !isIntegrityBannerDismissed(report, dismissedKey),
+  );
+}
+
+/** Dismissible compact banner mounted inside the LogsPanel drawer header when ungated. */
 export function IntegrityBanner() {
   const { t } = useTranslation();
   const report = useIntegrityStore((s) => s.report);
@@ -296,23 +307,27 @@ export function IntegrityBanner() {
     return null;
   }
 
+  const warningText = getIntegrityWarningText(t, report);
+
   return (
     <>
       {showBanner && (
         <div
           role="status"
-          data-testid="integrity-top-banner"
-          className="min-h-[36px] px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b text-xs bg-[var(--mp-warn-btn-bg)] border-[var(--mp-warn-btn-border)] text-[var(--mp-warn-btn-text)]"
+          data-testid="integrity-log-banner"
+          className="flex-1 min-w-0 h-7 px-2.5 flex items-center justify-between gap-2 rounded-md border text-xs bg-[var(--mp-warn-btn-bg)] border-[var(--mp-warn-btn-border)] text-[var(--mp-warn-btn-text)]"
         >
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="leading-5">{getIntegrityWarningText(t, report)}</span>
+            <span className="truncate leading-none" data-mp-tooltip={warningText}>
+              {warningText}
+            </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setDetailOpen(true)}
-              className="underline underline-offset-2 font-semibold hover:opacity-80"
+              className="shrink-0 whitespace-nowrap underline underline-offset-2 font-semibold hover:opacity-80 cursor-pointer"
             >
               {t('integrity.dialog.details')}
             </button>
@@ -320,7 +335,7 @@ export function IntegrityBanner() {
               type="button"
               onClick={dismissBanner}
               aria-label={t('common.close')}
-              className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10"
+              className="shrink-0 p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
