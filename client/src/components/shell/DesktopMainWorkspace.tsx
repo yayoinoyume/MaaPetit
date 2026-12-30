@@ -240,7 +240,11 @@ function resolvePresetIcon(preset: PresetItem): string {
   return GAME_ICONS.plan;
 }
 
-export function DesktopMainWorkspace() {
+export interface DesktopMainWorkspaceProps {
+  canShowIntegrityBanner?: boolean;
+}
+
+export function DesktopMainWorkspace({ canShowIntegrityBanner = false }: DesktopMainWorkspaceProps = {}) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const {
@@ -1206,6 +1210,7 @@ export function DesktopMainWorkspace() {
         drawerOpen={logsOpen}
         onToggleDrawer={toggleLogs}
         drawerHeight={effectiveLogsHeight}
+        canShowIntegrityBanner={canShowIntegrityBanner}
         resizeHandle={
           <ResizeHandle
             orientation="horizontal"
