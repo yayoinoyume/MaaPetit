@@ -374,15 +374,19 @@ export function LogsPanel({
       {/* 标题栏（抽屉模式：折叠开关与导出/清空按钮同级，避免按键误折叠；旧模式保持原交互） */}
       {drawerMode ? (
         <div
+          onClick={onToggleDrawer}
           className={clsx(
-            'h-10 flex items-center justify-between gap-3 shrink-0 select-none bg-bg-elevated',
+            'h-10 flex items-center justify-between gap-3 shrink-0 select-none bg-bg-elevated cursor-pointer',
             drawerOpen && 'border-b border-border',
             isMobile ? 'px-3' : 'mp-flow-logs-head pl-[var(--mp-page-gutter)] pr-4',
           )}
         >
           <button
             type="button"
-            onClick={onToggleDrawer}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleDrawer?.();
+            }}
             aria-expanded={drawerOpen}
             className={clsx(
               'h-full flex items-center gap-2 text-left hover:text-text-primary transition-colors',
@@ -413,7 +417,10 @@ export function LogsPanel({
             )}
           </button>
           {canShowIntegrityBanner && <IntegrityBanner />}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            className="flex items-center gap-1.5 shrink-0 cursor-default"
+            onClick={(e) => e.stopPropagation()}
+          >
             <RunHistory instance={activeInstanceId} />
             {(!isMobile || isTauri()) && (
               <button

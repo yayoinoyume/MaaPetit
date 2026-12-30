@@ -232,6 +232,8 @@ describe('integrity helpers and diagnostic pipeline', () => {
     expect(logsPanelSource).toContain('{canShowIntegrityBanner && <IntegrityBanner />}');
     expect(logsPanelSource).toContain('!drawerOpen && !showIntegrityBanner && latestLog');
     expect(noticeSource).toContain('data-testid="integrity-log-banner"');
+    expect(noticeSource).toContain('min-w-0 max-w-full mr-auto');
+    expect(noticeSource).toContain('e.stopPropagation()');
     expect(noticeSource).not.toContain('data-testid="integrity-top-banner"');
   });
 });
